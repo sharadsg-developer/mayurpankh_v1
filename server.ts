@@ -439,7 +439,8 @@ app.get('/api/health', async (_req: Request, res: Response) => {
   const settled = await Promise.allSettled(
     probes.map(async (probePath) => {
       const r = await fetch(`${LOCAL_API_BASE}${probePath}`, {
-        signal: AbortSignal.timeout(1200),
+        headers: { Accept: 'application/json', ...buildLocalHeaders() },
+        signal: AbortSignal.timeout(5000),
       });
       return r.status;
     })
@@ -467,6 +468,44 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     checkedAt: new Date().toISOString(),
   };
   res.json(response);
+});
+
+
+app.get('/api/local-debug', async (_req: Request, res: Response) => {
+  const startedAt = Date.now();
+  const target = `${LOCAL_API_BASE}/api/hotels/jaipur`;
+  try {
+    const upstream = await fetch(target, {
+      method: 'GET',
+      headers: { Accept: 'application/json', ...buildLocalHeaders() },
+      signal: AbortSignal.timeout(8000),
+    });
+    const body = await upstream.text();
+    let preview = body.slice(0, 500);
+    try {
+      preview = JSON.stringify(JSON.parse(body)).slice(0, 500);
+    } catch {
+      // Keep a short plain-text preview for non-JSON responses.
+    }
+    res.status(200).json({
+      ok: upstream.ok,
+      target,
+      upstreamStatus: upstream.status,
+      bearerTokenConfigured: LOCAL_API_BEARER_TOKEN.length > 0,
+      elapsedMs: Date.now() - startedAt,
+      responsePreview: preview,
+      checkedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    res.status(200).json({
+      ok: false,
+      target,
+      bearerTokenConfigured: LOCAL_API_BEARER_TOKEN.length > 0,
+      elapsedMs: Date.now() - startedAt,
+      error: error instanceof Error ? error.message : 'Unknown upstream error',
+      checkedAt: new Date().toISOString(),
+    });
+  }
 });
 
 app.get('/api/flights', async (req: Request, res: Response) => {
