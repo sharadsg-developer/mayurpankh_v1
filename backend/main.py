@@ -16,6 +16,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from backend.hotels_catalog import JAIPUR_HOTELS
+
 load_dotenv()
 
 AVIATIONSTACK_API_KEY = os.getenv("AVIATIONSTACK_API_KEY", "").strip()
@@ -294,13 +296,14 @@ async def flights_by_category(
 @app.get("/api/hotels", response_model=HotelsResponse)
 @app.get("/api/hotels/{category}", response_model=HotelsResponse)
 async def hotels_by_category(category: HotelCategory = "jaipur") -> HotelsResponse:
+    """Serve the local hotel catalogue immediately; no OpenStreetMap/Overpass calls."""
     city = HOTEL_CITY_MAP[category] or "All Cities"
-    # Connect your live hotel provider or database query here and return HotelRecord items.
+    hotels = JAIPUR_HOTELS if category in ("jaipur", "all") else []
     return HotelsResponse(
         category=category,
         city=city,
-        source="fastapi",
-        count=0,
+        source="local_catalog",
+        count=len(hotels),
         fetched_at=_utc_now_iso(),
-        hotels=[],
+        hotels=[HotelRecord(**hotel) for hotel in hotels],
     )
