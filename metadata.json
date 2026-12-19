@@ -1,0 +1,6 @@
+{
+  "name": "MayurPankh",
+  "description": "Bright aviation and hospitality live tracker featuring Jaipur flights and hotels connected via localhost:8000 and AviationStack.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
